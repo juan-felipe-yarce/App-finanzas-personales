@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+
+{% block title %}Todas las Transacciones - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filters-card {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .transaction-card {
+        border-left: 4px solid transparent;
+        transition: all 0.3s ease;
+        margin-bottom: 1rem;
+    }
+
+    .transaction-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+    }
+
+    .transaction-card.income {
+        border-left-color: var(--success-color);
+    }
+
+    .transaction-card.expense {
+        border-left-color: var(--danger-color);
+    }
+
+    .stats-summary {
+        display: flex;
+        justify-content: space-around;
+        padding: 1.5rem;
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    .pagination {
+        justify-content: center;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+
+    .empty-state-icon {
+        font-size: 5rem;
+        color: #dee2e6;
+        margin-bottom: 1rem;
+    }
+
+    .filter-tag {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        margin-right: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-list me-2"></i>Todas las Transacciones</h1>
+        <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary">
+            <i class="fas fa-plus-circle me-2"></i>Nueva Transacción
+        </a>
+    </div>
+    <!-- Resumen de estadísticas -->
+    {% if transacciones %}
+    <div class="stats-summary">
+        <div class="stat-item">
+            <div class="stat-value">{{ transacciones.count }}</div>
+            <div class="stat-label">Total Transacciones</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">
+                ${{ total_ingresos|default:"0"|floatformat:2 }}
+            </div>
+            <div class="stat-label">Total Ingresos</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">
+                ${{ total_gastos|default:"0"|floatformat:2 }}
+            </div>
+            <div class="stat-label">Total Gastos</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-value">
+                ${{ balance|default:"0"|floatformat:2 }}
+            </div>
+            <div class="stat-label">Balance</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filtros -->
+    <div class="filters-card">
+        <h5 class="mb-3">
+            <i class="fas fa-filter me-2"></i>Filtros
+        </h5>
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Tipo</label>
+                <select name="tipo" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="INGRESO" {% if request.GET.tipo == 'INGRESO' %}selected{% endif %}>Solo Ingresos</option>
+                    <option value="GASTO" {% if request.GET.tipo == 'GASTO' %}selected{% endif %}>Solo Gastos</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Categoría</label>
+                <select name="categoria" class="form-select">
+                    <option value="">Todas</option>
+                    {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}" {% if request.GET.categoria == categoria.id|stringformat:"s" %}selected{% endif %}>
+                        {{ categoria.nombre }} ({{ categoria.get_tipo_display }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fecha Inicio</label>
+                <input type="date" name="fecha_inicio" class="form-control" value="{{ request.GET.fecha_inicio }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fecha Fin</label>
+                <input type="date" name="fecha_fin" class="form-control" value="{{ request.GET.fecha_fin }}">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-2"></i>Aplicar Filtros
+                </button>
+                <a href="{% url 'lista_transacciones' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>Limpiar
+                </a>
+
+                <!-- Mostrar filtros activos -->
+                {% if request.GET.tipo or request.GET.categoria or request.GET.fecha_inicio or request.GET.fecha_fin %}
+                <div class="mt-2">
+                    <small>Filtros activos:</small>
+                    {% if request.GET.tipo %}
+                    <span class="filter-tag">Tipo: {{ request.GET.tipo }}</span>
+                    {% endif %}
+                    {% if request.GET.categoria %}
+                    <span class="filter-tag">Categoría ID: {{ request.GET.categoria }}</span>
+                    {% endif %}
+                    {% if request.GET.fecha_inicio %}
+                    <span class="filter-tag">Desde: {{ request.GET.fecha_inicio }}</span>
+                    {% endif %}
+                    {% if request.GET.fecha_fin %}
+                    <span class="filter-tag">Hasta: {{ request.GET.fecha_fin }}</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Resumen por Mes -->
+    <h3 class="mb-3"><i class="fas fa-calendar-alt me-2"></i>Resumen por Mes</h3>
+    <div class="row">
+        {% for mes_data in resumen_mensual %}
+        <div class="col-md-3 mb-3">
+            <div class="card month-card">
+                <div class="card-body">
+                    <h6 class="card-title">{{ mes_data.0 }}</h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <small class="text-success">
+                            <i class="fas fa-arrow-up"></i> ${{ mes_data.1|floatformat:2 }}
+                        </small>
+                        <small class="text-danger">
+                            <i class="fas fa-arrow-down"></i> ${{ mes_data.2|floatformat:2 }}
+                        </small>
+                    </div>
+                    <div class="text-center">
+                        <strong class="{% if mes_data.3 >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            ${{ mes_data.3|floatformat:2 }}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <!-- Lista de Transacciones -->
+    {% if transacciones %}
+    <div class="row">
+        {% for transaccion in transacciones %}
+        <div class="col-md-12">
+            <div class="card transaction-card {% if transaccion.tipo == 'INGRESO' %}income{% else %}expense{% endif %}">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2">
+                            <i class="fas {{ transaccion.categoria.icono|default:'fa-tag' }} fa-2x"
+                                style="color: {{ transaccion.categoria.color|default:'#666' }}"></i>
+                        </div>
+                        <div class="col-md-4">
+                            <h6 class="mb-0">{{ transaccion.categoria.nombre }}</h6>
+                            <small class="text-muted">{{ transaccion.fecha|date:"d/m/Y" }}</small>
+                            <p class="mb-0"><small>{{ transaccion.descripcion|default:"Sin descripción" }}</small></p>
+                        </div>
+                        <div class="col-md-2 text-center">
+                            <span class="badge {% if transaccion.tipo == 'INGRESO' %}bg-success{% else %}bg-danger{% endif %} rounded-pill px-3 py-2">
+                                {% if transaccion.tipo == 'INGRESO' %}
+                                    <i class="fas fa-arrow-up me-1"></i>Ingreso
+                                {% else %}
+                                    <i class="fas fa-arrow-down me-1"></i>Gasto
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <strong class="{% if transaccion.tipo == 'INGRESO' %}text-success{% else %}text-danger{% endif %}">
+                                ${{ transaccion.monto|floatformat:2 }}
+                            </strong>
+                        </div>
+                        <div class="col-md-2 text-end">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{% url 'editar_transaccion' transaccion.pk %}" class="btn btn-outline-warning" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'eliminar_transaccion' transaccion.pk %}" class="btn btn-outline-danger" title="Eliminar">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-inbox empty-state-icon"></i>
+        <h3>No hay transacciones registradas</h3>
+        <p class="text-muted">Prueba agregando tu primera transacción.</p>
+        <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus me-2"></i>Agregar Transacción
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Botones de Acción -->
+    <div class="text-center mt-4">
+        <a href="{% url 'exportar_excel' %}" class="btn btn-success btn-lg">
+            <i class="fas fa-file-excel me-2"></i>Exportar a Excel
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary btn-lg ms-2">
+            <i class="fas fa-print me-2"></i>Imprimir
+        </button>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Confirmación al eliminar transacción
+        document.querySelectorAll('a[href*="eliminar"]').forEach(link => {
+            link.addEventListener('click', function (e) {
+                if (!confirm('¿Estás seguro de que deseas eliminar esta transacción?')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+
+    // Gráfico de Evolución Anual (si existe en la página)
+    const ctx = document.getElementById('evolucionAnualChart');
+    if (ctx) {
+        new Chart(ctx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: {{ meses|safe }},
+                datasets: [
+                    {
+                        label: 'Ingresos',
+                        data: {{ ingresos_mensuales|safe }},
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Gastos',
+                        data: {{ gastos_mensuales|safe }},
+                        backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Editar Transacción - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .transaction-preview {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .form-card {
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    
+    .current-value {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Vista previa de la transacción actual -->
+            <div class="transaction-preview">
+                <h5 class="mb-3">Editando Transacción</h5>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Fecha:</strong><br>
+                        {{ transaccion.fecha|date:"d/m/Y" }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Tipo:</strong><br>
+                        <span class="badge bg-{% if transaccion.tipo == 'INGRESO' %}success{% else %}danger{% endif %}">
+                            {{ transaccion.get_tipo_display }}
+                        </span>
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Categoría:</strong><br>
+                        {{ transaccion.categoria.nombre }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Monto:</strong><br>
+                        <span class="{% if transaccion.tipo == 'INGRESO' %}text-success{% else %}text-danger{% endif %}">
+                            ${{ transaccion.monto|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Formulario de edición -->
+            <div class="card form-card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="fas fa-edit me-2"></i>Editar Transacción</h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            {{ form.tipo|as_crispy_field }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.categoria|as_crispy_field }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.monto|as_crispy_field }}
+                            <div class="current-value">
+                                Valor actual: ${{ transaccion.monto|floatformat:2 }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.descripcion|as_crispy_field }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.fecha|as_crispy_field }}
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'lista_transacciones' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save me-2"></i>Guardar Cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Información adicional -->
+            <div class="alert alert-info mt-3" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <strong>Nota:</strong> Al editar esta transacción, se actualizarán automáticamente los balances y reportes correspondientes.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Script para actualizar categorías según el tipo
+    document.getElementById('id_tipo').addEventListener('change', function() {
+        const tipo = this.value;
+        const categoriaSelect = document.getElementById('id_categoria');
+        
+        // Aquí podrías hacer una petición AJAX para obtener las categorías del tipo seleccionado
+        // Por ahora solo mostramos un mensaje
+        if (tipo) {
+            console.log('Tipo seleccionado:', tipo);
+        }
+    });
+</script>
+{% endblock %}

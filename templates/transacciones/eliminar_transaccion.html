@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Transacción - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .delete-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .transaction-detail {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .detail-row {
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+    
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    
+    .warning-box {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .delete-icon {
+        font-size: 4rem;
+        color: var(--danger-color);
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="delete-container">
+        <div class="text-center mb-4">
+            <i class="fas fa-exclamation-triangle delete-icon"></i>
+            <h2>¿Eliminar Transacción?</h2>
+            <p class="text-muted">Esta acción no se puede deshacer</p>
+        </div>
+        
+        <!-- Detalles de la transacción -->
+        <div class="transaction-detail">
+            <h5 class="mb-3">Detalles de la Transacción</h5>
+            
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Fecha:</strong></div>
+                    <div class="col-7">{{ transaccion.fecha|date:"d/m/Y" }}</div>
+                </div>
+            </div>
+            
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Tipo:</strong></div>
+                    <div class="col-7">
+                        <span class="badge bg-{% if transaccion.tipo == 'INGRESO' %}success{% else %}danger{% endif %}">
+                            {{ transaccion.get_tipo_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Categoría:</strong></div>
+                    <div class="col-7">
+                        <i class="fas {{ transaccion.categoria.icono|default:'fa-tag' }} me-2"
+                           style="color: {{ transaccion.categoria.color|default:'#000' }}"></i>
+                        {{ transaccion.categoria.nombre }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Monto:</strong></div>
+                    <div class="col-7">
+                        <span class="{% if transaccion.tipo == 'INGRESO' %}text-success{% else %}text-danger{% endif %} fs-5">
+                            ${{ transaccion.monto|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            {% if transaccion.descripcion %}
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Descripción:</strong></div>
+                    <div class="col-7">{{ transaccion.descripcion }}</div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="detail-row">
+                <div class="row">
+                    <div class="col-5"><strong>Registrada:</strong></div>
+                    <div class="col-7">{{ transaccion.creado_en|date:"d/m/Y H:i" }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Advertencia -->
+        <div class="warning-box">
+            <h6 class="mb-2"><i class="fas fa-info-circle me-2"></i>Información Importante</h6>
+            <p class="mb-1">• Esta transacción será eliminada permanentemente</p>
+            <p class="mb-1">• Los balances y reportes se actualizarán automáticamente</p>
+            <p class="mb-0">• No podrás recuperar esta información después</p>
+        </div>
+        
+        <!-- Formulario de confirmación -->
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{% url 'lista_transacciones' %}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-arrow-left me-2"></i>Cancelar
+                </a>
+                <button type="submit" class="btn btn-danger btn-lg">
+                    <i class="fas fa-trash me-2"></i>Sí, Eliminar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+        border-radius: 0 0 20px 20px;
+    }
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .stat-icon {
+        font-size: 3rem;
+        opacity: 0.3;
+        position: absolute;
+        right: 20px;
+        top: 20px;
+    }
+    .quick-action {
+        text-align: center;
+        padding: 1.5rem;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 2px solid transparent;
+    }
+    .quick-action:hover {
+        border-color: var(--primary-color);
+        transform: translateY(-3px);
+    }
+    .transaction-row:hover {
+        background-color: #f8f9fa;
+        transform: translateX(5px);
+    }
+    .balance-indicator {
+        width: 100%;
+        height: 10px;
+        background: #e9ecef;
+        border-radius: 5px;
+        overflow: hidden;
+        margin-top: 1rem;
+    }
+    .balance-fill {
+        height: 100%;
+        transition: width 1s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <div class="container">
+        <h1 class="mb-0">¡Hola, {{ user.first_name|default:user.username }}!</h1>
+        <p class="mb-0">Este es tu resumen financiero de hoy</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Acciones Rápidas -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'nueva_transaccion' %}" class="text-decoration-none">
+                <div class="quick-action bg-primary bg-opacity-10">
+                    <i class="fas fa-plus-circle fa-2x text-primary mb-2"></i>
+                    <p class="mb-0 text-dark">Nueva Transacción</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'lista_transacciones' %}" class="text-decoration-none">
+                <div class="quick-action bg-success bg-opacity-10">
+                    <i class="fas fa-list fa-2x text-success mb-2"></i>
+                    <p class="mb-0 text-dark">Ver Transacciones</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'reporte_mensual' %}" class="text-decoration-none">
+                <div class="quick-action bg-warning bg-opacity-10">
+                    <i class="fas fa-chart-pie fa-2x text-warning mb-2"></i>
+                    <p class="mb-0 text-dark">Reportes</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <a href="{% url 'exportar_excel' %}" class="text-decoration-none">
+                <div class="quick-action bg-info bg-opacity-10">
+                    <i class="fas fa-download fa-2x text-info mb-2"></i>
+                    <p class="mb-0 text-dark">Exportar</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="row mb-4">
+        <!-- Hoy -->
+        <div class="col-md-4 mb-3">
+            <div class="card stat-card bg-gradient bg-primary text-white">
+                <div class="card-body position-relative">
+                    <i class="fas fa-calendar-day stat-icon"></i>
+                    <h5 class="card-title">Hoy</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <small>Ingresos</small>
+                            <h4>${{ ingresos_hoy|floatformat:2 }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <small>Gastos</small>
+                            <h4>${{ gastos_hoy|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="balance-indicator">
+                        <div class="balance-fill {% if balance_hoy >= 0 %}bg-success{% else %}bg-danger{% endif %}" style="width: {% widthratio balance_hoy ingresos_hoy 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Esta Semana -->
+        <div class="col-md-4 mb-3">
+            <div class="card stat-card bg-gradient bg-warning text-dark">
+                <div class="card-body position-relative">
+                    <i class="fas fa-calendar-week stat-icon"></i>
+                    <h5 class="card-title">Esta Semana</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <small>Ingresos</small>
+                            <h4>${{ ingresos_semana|floatformat:2 }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <small>Gastos</small>
+                            <h4>${{ gastos_semana|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="balance-indicator">
+                        <div class="balance-fill {% if balance_semana >= 0 %}bg-success{% else %}bg-danger{% endif %}" style="width: {% widthratio balance_semana ingresos_semana 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Este Mes -->
+        <div class="col-md-4 mb-3">
+            <div class="card stat-card bg-gradient bg-success text-white">
+                <div class="card-body position-relative">
+                    <i class="fas fa-calendar-alt stat-icon"></i>
+                    <h5 class="card-title">Este Mes</h5>
+                    <div class="row">
+                        <div class="col-6">
+                            <small>Ingresos</small>
+                            <h4>${{ ingresos_mes|floatformat:2 }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <small>Gastos</small>
+                            <h4>${{ gastos_mes|floatformat:2 }}</h4>
+                        </div>
+                    </div>
+                    <div class="balance-indicator">
+                        <div class="balance-fill {% if balance_mes >= 0 %}bg-success{% else %}bg-danger{% endif %}" style="width: {% widthratio balance_mes ingresos_mes 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gastos por Categoría -->
+    <div class="row">
+        <div class="col-md-12">
+            <h3 class="mb-3"><i class="fas fa-tags me-2"></i>Gastos por Categoría</h3>
+            <div class="row">
+                {% for categoria in gastos_por_categoria %}
+                <div class="col-md-6 mb-3">
+                    <div class="bg-light p-3 rounded shadow-sm">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>{{ categoria.categoria__nombre }}</span>
+                            <strong>${{ categoria.total|floatformat:2 }}</strong>
+                        </div>
+                        <div class="progress" style="height: 10px;">
+                            <div class="progress-bar" role="progressbar" 
+                                style="width: {% widthratio categoria.total top_gastos.0.total 100 %}%">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center">No hay gastos registrados</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen por Mes -->
+    <h3 class="mb-3 mt-5"><i class="fas fa-calendar-alt me-2"></i>Resumen por Mes</h3>
+    <div class="row">
+        {% for mes_data in resumen_mensual %}
+    {% with mes=mes_data.0 ingresos=mes_data.1 gastos=mes_data.2 balance=mes_data.3 %}
+    <div class="col-md-3 mb-3">
+        <div class="card month-card">
+            <div class="card-body">
+                <h6 class="card-title">{{ mes }}</h6>
+                <div class="d-flex justify-content-between mb-2">
+                    <small class="text-success"><i class="fas fa-arrow-up"></i> ${{ ingresos|floatformat:2 }}</small>
+                    <small class="text-danger"><i class="fas fa-arrow-down"></i> ${{ gastos|floatformat:2 }}</small>
+                </div>
+                <div class="text-center">
+                    <strong class="{% if balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                        ${{ balance|floatformat:2 }}
+                    </strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endwith %}
+{% endfor %}
+
+
+    <!-- Botones de Acción -->
+    <div class="text-center mt-4">
+        <a href="{% url 'exportar_excel' %}?año={{ año }}" class="btn btn-success btn-lg">
+            <i class="fas fa-file-excel me-2"></i>Exportar Año Completo a Excel
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary btn-lg ms-2">
+            <i class="fas fa-print me-2"></i>Imprimir Reporte
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const ctx = document.getElementById('evolucionAnualChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ meses|safe }},
+            datasets: [
+                {
+                    label: 'Ingresos',
+                    data: {{ ingresos_mensuales|safe }},
+                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Gastos',
+                    data: {{ gastos_mensuales|safe }},
+                    backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

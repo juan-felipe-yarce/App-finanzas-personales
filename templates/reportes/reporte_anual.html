@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Reporte Anual {{ año }} - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .year-summary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        padding: 3rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+    }
+
+    .summary-item {
+        text-align: center;
+        padding: 1rem;
+    }
+
+    .summary-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+
+    .summary-label {
+        font-size: 1rem;
+        opacity: 0.9;
+    }
+
+    .month-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .month-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .top-category {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        background: #f8f9fa;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .top-category:hover {
+        background: #e9ecef;
+    }
+
+    .category-bar {
+        height: 10px;
+        background: var(--primary-color);
+        border-radius: 5px;
+        transition: width 0.5s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Selector de Año -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-calendar me-2"></i>Reporte Anual {{ año }}</h1>
+        <form method="get" class="d-flex gap-2">
+            <select name="año" class="form-select" style="width: auto;">
+                {% for y in lista_años %}
+                <option value="{{ y }}" {% if año == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Ver
+            </button>
+        </form>
+    </div>
+    <!-- Resumen Anual -->
+    <div class="year-summary">
+        <div class="row">
+            {% if transacciones %}
+                {% for transaccion in transacciones %}
+                <div class="col-12">
+                    <div class="card transaction-card {% if transaccion.tipo == 'INGRESO' %}income{% else %}expense{% endif %}">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <i class="fas {{ transaccion.categoria.icono|default:'fa-tag' }} fa-2x"
+                                                style="color: {{ transaccion.categoria.color|default:'#666' }}"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ transaccion.categoria.nombre }}</h6>
+                                            <small class="text-muted">{{ transaccion.fecha|date:"d/m/Y" }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <p class="mb-0">{{ transaccion.descripcion|default:"Sin descripción" }}</p>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    {% if transaccion.tipo == 'INGRESO' %}
+                                    <span class="badge bg-success rounded-pill px-3 py-2">
+                                        <i class="fas fa-arrow-up me-1"></i>Ingreso
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-2">
+                                        <i class="fas fa-arrow-down me-1"></i>Gasto
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <h5 class="mb-0 {% if transaccion.tipo == 'INGRESO' %}text-success{% else %}text-danger{% endif %}">
+                                        ${{ transaccion.monto|floatformat:2 }}
+                                    </h5>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'editar_transaccion' transaccion.pk %}" 
+                                            class="btn btn-sm btn-outline-warning" title="Editar">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'eliminar_transaccion' transaccion.pk %}" 
+                                            class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <!-- Estado vacío -->
+            <div class="empty-state text-center">
+                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                <h3>No se encontraron transacciones</h3>
+                <p class="text-muted">
+                    {% if request.GET.tipo or request.GET.categoria or request.GET.fecha_inicio or request.GET.fecha_fin %}
+                        No hay transacciones que coincidan con los filtros seleccionados.<br>
+                        <a href="{% url 'lista_transacciones' %}" class="btn btn-link">Ver todas las transacciones</a>
+                    {% else %}
+                        Aún no has registrado ninguna transacción.
+                    {% endif %}
+                </p>
+                <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-plus-circle me-2"></i>Agregar Primera Transacción
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Paginación -->
+    {% if is_paginated %}
+    <nav aria-label="Paginación" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+
+    <!-- Opciones de exportación -->
+    <div class="text-center mt-4">
+        <div class="btn-group" role="group">
+            <a href="{% url 'exportar_excel' %}?año={{ año }}" class="btn btn-outline-success">
+                <i class="fas fa-file-excel me-2"></i>Exportar a Excel
+            </a>
+            <button onclick="window.print()" class="btn btn-outline-secondary">
+                <i class="fas fa-print me-2"></i>Imprimir
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    // Animación al cargar las tarjetas
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.transaction-card');
+        cards.forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            setTimeout(() => {
+                card.style.transition = 'all 0.4s ease';
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, index * 50);
+        });
+    });
+
+    // Confirmación para eliminar
+    document.querySelectorAll('a[href*="eliminar"]').forEach(link => {
+        link.addEventListener('click', function(e) {
+            const confirmacion = confirm('¿Estás seguro de que deseas eliminar esta transacción?');
+            if (!confirmacion) {
+                e.preventDefault();
+            }
+        });
+    });
+</script>
+{% endblock %}

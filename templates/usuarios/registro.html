@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registro - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .register-container {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+    
+    .register-card {
+        width: 100%;
+        max-width: 600px;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .register-header {
+        background: linear-gradient(135deg, var(--success-color) 0%, #04c97a 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .register-header i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+    }
+    
+    .register-body {
+        padding: 2rem;
+    }
+    
+    .progress-steps {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+    
+    .progress-steps::before {
+        content: '';
+        position: absolute;
+        top: 20px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #ddd;
+        z-index: 0;
+    }
+    
+    .step {
+        background: white;
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        flex: 1;
+    }
+    
+    .step-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #ddd;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.5rem;
+        font-weight: bold;
+    }
+    
+    .step.active .step-circle {
+        background: var(--primary-color);
+    }
+    
+    .step.completed .step-circle {
+        background: var(--success-color);
+    }
+    
+    .password-strength {
+        height: 5px;
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .strength-weak { background: var(--danger-color); width: 33%; }
+    .strength-medium { background: var(--warning-color); width: 66%; }
+    .strength-strong { background: var(--success-color); width: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="register-card">
+        <div class="register-header">
+            <i class="fas fa-user-plus"></i>
+            <h3>Crea tu cuenta</h3>
+            <p class="mb-0">Comienza a controlar tus finanzas hoy mismo</p>
+        </div>
+        
+        <div class="register-body">
+            <!-- Progress Steps -->
+            <div class="progress-steps">
+                <div class="step active">
+                    <div class="step-circle">1</div>
+                    <small>Datos básicos</small>
+                </div>
+                <div class="step">
+                    <div class="step-circle">2</div>
+                    <small>Verificación</small>
+                </div>
+                <div class="step">
+                    <div class="step-circle">3</div>
+                    <small>¡Listo!</small>
+                </div>
+            </div>
+            
+            <form method="post" id="registerForm">
+                {% csrf_token %}
+                
+                <!-- Errores generales -->
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger" role="alert">
+                    {{ form.non_field_errors.0 }}
+                </div>
+                {% endif %}
+                
+                <!-- Campos del formulario con iconos -->
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                            <i class="fas fa-user me-1"></i>{{ form.first_name.label }}
+                        </label>
+                        {{ form.first_name }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                            <i class="fas fa-user me-1"></i>{{ form.last_name.label }}
+                        </label>
+                        {{ form.last_name }}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label">
+                        <i class="fas fa-at me-1"></i>{{ form.username.label }}
+                    </label>
+                    {{ form.username }}
+                    <small class="text-muted">Este será tu nombre de usuario para iniciar sesión</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.email.id_for_label }}" class="form-label">
+                        <i class="fas fa-envelope me-1"></i>{{ form.email.label }}
+                    </label>
+                    {{ form.email }}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="{{ form.password1.id_for_label }}" class="form-label">
+                        <i class="fas fa-lock me-1"></i>{{ form.password1.label }}
+                    </label>
+                    {{ form.password1 }}
+                    <div class="password-strength" id="passwordStrength"></div>
+                    <small class="text-muted">Mínimo 8 caracteres</small>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="{{ form.password2.id_for_label }}" class="form-label">
+                        <i class="fas fa-lock me-1"></i>{{ form.password2.label }}
+                    </label>
+                    {{ form.password2 }}
+                </div>
+                
+                <!-- Términos y condiciones -->
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="terms" required>
+                    <label class="form-check-label" for="terms">
+                        Acepto los <a href="#" class="text-decoration-none">términos y condiciones</a>
+                        y la <a href="#" class="text-decoration-none">política de privacidad</a>
+                    </label>
+                </div>
+                
+                <!-- Botón de registro -->
+                <button type="submit" class="btn btn-success w-100 btn-lg">
+                    <i class="fas fa-user-plus me-2"></i>Crear Cuenta
+                </button>
+            </form>
+            
+            <!-- Login link -->
+            <div class="text-center mt-4">
+                <p class="mb-0">
+                    ¿Ya tienes una cuenta? 
+                    <a href="{% url 'login' %}" class="text-decoration-none fw-bold">
+                        Inicia sesión aquí
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Validación de fuerza de contraseña
+    document.getElementById('id_password1').addEventListener('input', function(e) {
+        const password = e.target.value;
+        const strengthBar = document.getElementById('passwordStrength');
+        
+        if (password.length < 4) {
+            strengthBar.className = 'password-strength strength-weak';
+        } else if (password.length < 8) {
+            strengthBar.className = 'password-strength strength-medium';
+        } else {
+            strengthBar.className = 'password-strength strength-strong';
+        }
+    });
+    
+    // Validación en tiempo real
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const password1 = document.getElementById('id_password1').value;
+        const password2 = document.getElementById('id_password2').value;
+        
+        if (password1 !== password2) {
+            e.preventDefault();
+            alert('Las contraseñas no coinciden');
+        }
+    });
+</script>
+{% endblock %}

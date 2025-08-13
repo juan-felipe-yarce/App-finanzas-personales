@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Mi Perfil - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        color: white;
+        padding: 3rem 0;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+    }
+
+    .profile-avatar {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        border: 5px solid white;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        object-fit: cover;
+    }
+
+    .profile-info {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .info-item {
+        padding: 1rem 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .info-item:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: var(--secondary-color);
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="profile-header">
+    <div class="container text-center">
+        {% if user.perfil.foto_perfil %}
+            <img src="{{ user.perfil.foto_perfil.url }}" alt="Avatar" class="profile-avatar mb-3">
+        {% else %}
+            <div class="profile-avatar bg-white d-inline-flex align-items-center justify-content-center mb-3">
+                <i class="fas fa-user fa-4x text-secondary"></i>
+            </div>
+        {% endif %}
+        <h2>{{ user.get_full_name|default:user.username }}</h2>
+        <p class="mb-0"><i class="fas fa-envelope me-2"></i>{{ user.email }}</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Información del Usuario -->
+        <div class="col-md-4 mb-4">
+            <div class="card profile-info">
+                <h5 class="mb-4"><i class="fas fa-info-circle me-2"></i>Información Personal</h5>
+                <div class="info-item">
+                    <div class="info-label">Usuario</div>
+                    <div>{{ user.username }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Nombre Completo</div>
+                    <div>{{ user.get_full_name|default:"No especificado" }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Email</div>
+                    <div>{{ user.email }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Teléfono</div>
+                    <div>{{ user.perfil.telefono|default:"No especificado" }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Fecha de Nacimiento</div>
+                    <div>{{ user.perfil.fecha_nacimiento|date:"d/m/Y"|default:"No especificado" }}</div>
+                </div>
+
+                <div class="info-item">
+                    <div class="info-label">Miembro desde</div>
+                    <div>{{ user.date_joined|date:"d/m/Y" }}</div>
+                </div>
+            </div>
+        </div>
+        <!-- Formulario de Edición -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Editar Perfil</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        {{ form|crispy }}
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Guardar Cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Estadísticas del Usuario -->
+            <div class="card mt-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Estadísticas Rápidas</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h3 class="text-primary">{{ ingresos_count|add:gastos_count }}</h3>
+                            <p class="text-muted">Total Transacciones</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="text-success">{{ ingresos_count }}</h3>
+                            <p class="text-muted">Ingresos</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h3 class="text-danger">{{ gastos_count }}</h3>
+                            <p class="text-muted">Gastos</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

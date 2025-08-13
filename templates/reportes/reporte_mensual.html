@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+
+{% block title %}Reporte Mensual - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .month-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    .metric-card {
+        text-align: center;
+        padding: 2rem;
+        border-radius: 15px;
+        height: 100%;
+        transition: all 0.3s ease;
+    }
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    .metric-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .card {
+            break-inside: avoid;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- Selector de Mes -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <h1><i class="fas fa-calendar-alt me-2"></i>Reporte Mensual</h1>
+        <form method="get" class="d-flex gap-2">
+        <select name="mes" class="form-select" style="width: auto;">
+            {% for m in lista_meses %}
+            <option value="{{ m }}" {% if mes == m|add:0 %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+            <input type="number" name="año" value="{{ año }}" class="form-control" style="width: 100px;" min="2020" max="2030">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-search"></i> Ver
+            </button>
+        </form>
+    </div>
+    <!-- Header del Mes -->
+    <div class="month-header text-center">
+        <h2 class="mb-3">
+            {% if mes == 1 %}Enero
+            {% elif mes == 2 %}Febrero
+            {% elif mes == 3 %}Marzo
+            {% elif mes == 4 %}Abril
+            {% elif mes == 5 %}Mayo
+            {% elif mes == 6 %}Junio
+            {% elif mes == 7 %}Julio
+            {% elif mes == 8 %}Agosto
+            {% elif mes == 9 %}Septiembre
+            {% elif mes == 10 %}Octubre
+            {% elif mes == 11 %}Noviembre
+            {% elif mes == 12 %}Diciembre
+            {% endif %} {{ año }}
+        </h2>
+        <div class="row">
+            <div class="col-md-4">
+                <h3>${{ total_ingresos|floatformat:2 }}</h3>
+                <p>Total Ingresos</p>
+            </div>
+            <div class="col-md-4">
+                <h3>${{ total_gastos|floatformat:2 }}</h3>
+                <p>Total Gastos</p>
+            </div>
+            <div class="col-md-4">
+                <h3>${{ balance|floatformat:2 }}</h3>
+                <p>Balance</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Métricas Principales -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card">
+                <div class="metric-value text-success">{{ num_ingresos }}</div>
+                <div class="metric-label">Transacciones de Ingreso</div>
+                <small class="text-muted">Promedio: ${{ promedio_ingresos|floatformat:2 }}</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card">
+                <div class="metric-value text-danger">{{ num_gastos }}</div>
+                <div class="metric-label">Transacciones de Gasto</div>
+                <small class="text-muted">Promedio: ${{ promedio_gastos|floatformat:2 }}</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card">
+                <div class="metric-value text-primary">
+                    {% if total_ingresos > 0 %}
+                        {{ balance|divisibleby:total_ingresos|floatformat:2 }}%
+                    {% else %}
+                        0%
+                    {% endif %}
+                </div>
+                <div class="metric-label">Tasa de Ahorro</div>
+                <small class="text-muted">Del total de ingresos</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card">
+                <div class="metric-value text-info">${{ promedio_gastos|floatformat:2 }}</div>
+                <div class="metric-label">Gasto Diario Promedio</div>
+                <small class="text-muted">En el mes</small>
+            </div>
+        </div>
+    </div>
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <!-- Distribución de Gastos -->
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Distribución de Gastos</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="gastosPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Evolución Diaria -->
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Evolución Diaria</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="evolucionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Desglose por Categorías -->
+    <div class="row">
+        <!-- Top Gastos -->
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-arrow-down me-2"></i>Gastos por Categoría</h5>
+                </div>
+                <div class="card-body">
+                    {% for cat in gastos_por_categoria %}
+                    <div class="category-row">
+                        <div class="category-icon" style="background-color: {{ cat.categoria__color }}20;">
+                            <i class="fas fa-tag" style="color: {{ cat.categoria__color }};"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-bold">{{ cat.categoria__nombre }}</span>
+                                <span>${{ cat.total|floatformat:2 }}</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar progress-bar-animated"
+                                     style="width: {% widthratio cat.total gastos_por_categoria.0.total 100 %}%;
+                                            background-color: {{ cat.categoria__color }};">
+                                </div>
+                            </div>
+                            <small class="text-muted">{{ cat.cantidad }} transacciones</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-center text-muted">No hay gastos registrados</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <!-- Top Ingresos -->
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-arrow-up me-2"></i>Ingresos por Categoría</h5>
+                </div>
+                <div class="card-body">
+                    {% for cat in ingresos_por_categoria %}
+                    <div class="category-row">
+                        <div class="category-icon" style="background-color: {{ cat.categoria__color }}20;">
+                            <i class="fas fa-tag" style="color: {{ cat.categoria__color }};"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-bold">{{ cat.categoria__nombre }}</span>
+                                <span>${{ cat.total|floatformat:2 }}</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar progress-bar-animated bg-success"
+                                     style="width: {% widthratio cat.total ingresos_por_categoria.0.total 100 %}%;"></div>
+                            </div>
+                            <small class="text-muted">{{ cat.cantidad }} transacciones</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-center text-muted">No hay ingresos registrados</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botones de Acción -->
+    <div class="text-center mt-4 no-print">
+        <div class="btn-group" role="group">
+            <a href="{% url 'exportar_excel' %}?mes={{ mes }}&año={{ año }}" class="btn btn-success btn-lg">
+                <i class="fas fa-file-excel me-2"></i>Exportar a Excel
+            </a>
+            <button onclick="window.print()" class="btn btn-secondary btn-lg">
+                <i class="fas fa-print me-2"></i>Imprimir Reporte
+            </button>
+            <a href="{% url 'reporte_anual' %}?año={{ año }}" class="btn btn-info btn-lg">
+                <i class="fas fa-calendar me-2"></i>Ver Año Completo
+            </a>
+        </div>
+    </div>
+
+    <!-- Últimas Transacciones -->
+    <div class="card mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Últimas Transacciones</h5>
+            <a href="{% url 'nueva_transaccion' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> Nueva
+            </a>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Categoría</th>
+                            <th>Descripción</th>
+                            <th class="text-end">Monto</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaccion in ultimas_transacciones %}
+                        <tr class="transaction-row">
+                            <td><small class="text-muted">{{ transaccion.fecha|date:"d/m/Y" }}</small></td>
+                            <td>
+                                {% if transaccion.tipo == 'INGRESO' %}
+                                <span class="badge bg-success rounded-pill"><i class="fas fa-arrow-up me-1"></i>Ingreso</span>
+                                {% else %}
+                                <span class="badge bg-danger rounded-pill"><i class="fas fa-arrow-down me-1"></i>Gasto</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <i class="fas {{ transaccion.categoria.icono|default:'fa-tag' }}"
+                                   style="color: {{ transaccion.categoria.color|default:'#666' }}"></i>
+                                {{ transaccion.categoria.nombre|default:"-" }}
+                            </td>
+                            <td><small>{{ transaccion.descripcion|truncatewords:10|default:"Sin descripción" }}</small></td>
+                            <td class="text-end {% if transaccion.tipo == 'INGRESO' %}text-success{% else %}text-danger{% endif %}">
+                                <strong>${{ transaccion.monto|floatformat:2 }}</strong>
+                            </td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <a href="{% url 'editar_transaccion' transaccion.pk %}" class="btn btn-outline-warning" title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'eliminar_transaccion' transaccion.pk %}" class="btn btn-outline-danger" title="Eliminar">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3 d-block"></i>
+                                <p class="text-muted">No hay transacciones registradas</p>
+                                <a href="{% url 'nueva_transaccion' %}" class="btn btn-primary">
+                                    <i class="fas fa-plus me-2"></i>Agregar tu primera transacción
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if ultimas_transacciones %}
+            <div class="card-footer text-center">
+                <a href="{% url 'lista_transacciones' %}" class="text-decoration-none">
+                    Ver todas las transacciones <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    // Distribución de Gastos (Gráfico de Pastel)
+    const chartColors = {{ categorias_gastos_colors|safe }};
+    const ctxPie = document.getElementById('gastosPieChart').getContext('2d');
+    new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+            labels: {{ categorias_gastos_labels|safe }},
+            datasets: [{
+                data: {{ categorias_gastos_data|safe }},
+                backgroundColor: chartColors,
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        usePointStyle: true,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.label || ''}: $${context.parsed.toLocaleString()}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Evolución Diaria (Línea)
+    const ctxEvolucion = document.getElementById('evolucionChart').getContext('2d');
+    new Chart(ctxEvolucion, {
+        type: 'line',
+        data: {
+            labels: {{ dias_mes|safe }},
+            datasets: [
+                {
+                    label: 'Ingresos',
+                    data: {{ ingresos_diarios|safe }},
+                    borderColor: 'green',
+                    backgroundColor: 'rgba(0, 128, 0, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                },
+                {
+                    label: 'Gastos',
+                    data: {{ gastos_diarios|safe }},
+                    borderColor: 'red',
+                    backgroundColor: 'rgba(255, 0, 0, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: $${context.parsed.y.toLocaleString()}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

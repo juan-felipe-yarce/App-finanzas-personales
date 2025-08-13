@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Nueva Transacción - Finanzas Personales{% endblock %}
+
+{% block extra_css %}
+<style>
+    .transaction-type-selector {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .type-option {
+        flex: 1;
+        padding: 2rem;
+        text-align: center;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .type-option:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+
+    .type-option.selected {
+        border-color: var(--primary-color);
+        background-color: rgba(67, 97, 238, 0.1);
+    }
+
+    .type-option.income.selected {
+        border-color: var(--success-color);
+        background-color: rgba(6, 255, 165, 0.1);
+    }
+
+    .type-option.expense.selected {
+        border-color: var(--danger-color);
+        background-color: rgba(255, 0, 110, 0.1);
+    }
+
+    .type-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+
+    .income .type-icon {
+        color: var(--success-color);
+    }
+
+    .expense .type-icon {
+        color: var(--danger-color);
+    }
+
+    .amount-input {
+        font-size: 2rem;
+        font-weight: bold;
+        text-align: center;
+        border: none;
+        border-bottom: 3px solid var(--primary-color);
+        background: transparent;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-plus-circle me-2"></i>Nueva Transacción
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Selector de tipo visual -->
+                    <div class="transaction-type-selector">
+                        <div class="type-option income" data-type="INGRESO">
+                            <i class="fas fa-arrow-circle-up type-icon"></i>
+                            <h5>Ingreso</h5>
+                            <p class="text-muted mb-0">Dinero que recibes</p>
+                        </div>
+                        <div class="type-option expense" data-type="GASTO">
+                            <i class="fas fa-arrow-circle-down type-icon"></i>
+                            <h5>Gasto</h5>
+                            <p class="text-muted mb-0">Dinero que gastas</p>
+                        </div>
+                    </div>
+
+                    <form method="post" id="transactionForm">
+                        {% csrf_token %}
+
+                        <!-- Campo oculto para el tipo -->
+                        <input type="hidden" name="tipo" id="id_tipo" value="">
+
+                        <!-- Monto -->
+                        <div class="mb-4 text-center">
+                            <label class="form-label h5">Monto</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text">$</span>
+                                <input type="number" 
+                                       name="monto" 
+                                       id="id_monto" 
+                                       class="form-control amount-input" 
+                                       placeholder="0.00" 
+                                       step="0.01" 
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- Categoría -->
+                        <div class="mb-4">
+                            <label class="form-label h5">Categoría</label>
+                            <div id="categoryContainer">
+                                <select name="categoria" id="id_categoria" class="form-select" required>
+                                    <option value="">Selecciona una categoría</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Fecha -->
+                        <div class="mb-3">
+                            {{ form.fecha|as_crispy_field }}
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="mb-4">
+                            <label for="id_descripcion" class="form-label">
+                                <i class="fas fa-comment me-1"></i>Descripción (opcional)
+                            </label>
+                            <textarea name="descripcion" 
+                                      id="id_descripcion" 
+                                      class="form-control" 
+                                      rows="3" 
+                                      placeholder="Añade una nota sobre esta transacción..."></textarea>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                                <i class="fas fa-save me-2"></i>Guardar Transacción
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <!-- Tips -->
+            <div class="alert alert-info mt-3" role="alert">
+                <h6 class="alert-heading">
+                    <i class="fas fa-lightbulb me-2"></i>Consejos
+                </h6>
+                <ul class="mb-0 small">
+                    <li>Registra todas tus transacciones diariamente para un mejor control</li>
+                    <li>Usa descripciones claras para recordar los detalles</li>
+                    <li>Categoriza correctamente para obtener reportes más precisos</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Cargar categorías desde el backend
+    const categorias = {
+        'INGRESO': [
+            {% for cat in categorias %}
+                {% if cat.tipo == 'INGRESO' %}
+                {id: {{ cat.id }}, nombre: '{{ cat.nombre }}', icono: '{{ cat.icono }}', color: '{{ cat.color }}'},
+                {% endif %}
+            {% endfor %}
+        ],
+        'GASTO': [
+            {% for cat in categorias %}
+                {% if cat.tipo == 'GASTO' %}
+                {id: {{ cat.id }}, nombre: '{{ cat.nombre }}', icono: '{{ cat.icono }}', color: '{{ cat.color }}'},
+                {% endif %}
+            {% endfor %}
+        ]
+    };
+
+    const typeOptions = document.querySelectorAll('.type-option');
+    const tipoInput = document.getElementById('id_tipo');
+    const submitBtn = document.getElementById('submitBtn');
+    const categoriaSelect = document.getElementById('id_categoria');
+
+    typeOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            typeOptions.forEach(opt => opt.classList.remove('selected'));
+            this.classList.add('selected');
+            const tipo = this.dataset.type;
+            tipoInput.value = tipo;
+            updateCategories(tipo);
+            checkFormValidity();
+        });
+    });
+
+    function updateCategories(tipo) {
+        categoriaSelect.innerHTML = '<option value="">Selecciona una categoría</option>';
+        if (categorias[tipo]) {
+            categorias[tipo].forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat.id;
+                option.textContent = cat.nombre;
+                categoriaSelect.appendChild(option);
+            });
+        }
+    }
+
+    function checkFormValidity() {
+        const tipo = tipoInput.value;
+        const monto = document.getElementById('id_monto').value;
+        const categoria = categoriaSelect.value;
+        submitBtn.disabled = !(tipo && monto && categoria);
+    }
+
+    document.getElementById('id_monto').addEventListener('input', checkFormValidity);
+    categoriaSelect.addEventListener('change', checkFormValidity);
+
+    // Poner fecha actual automáticamente
+    document.addEventListener('DOMContentLoaded', function() {
+        const fechaInput = document.getElementById('id_fecha');
+        if (fechaInput && !fechaInput.value) {
+            const today = new Date().toISOString().split('T')[0];
+            fechaInput.value = today;
+        }
+    });
+</script>
+{% endblock %}
